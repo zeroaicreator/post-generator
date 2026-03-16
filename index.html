@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ぼくの言葉、生成中。</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;700&family=Zen+Kaku+Gothic+New:wght@300;400;700&display=swap');
+  :root {
+    --bg: #0e0e0e; --surface: #161616; --border: #2a2a2a;
+    --accent: #c8a96e; --accent-dim: #8a6e3e;
+    --text: #e8e0d0; --text-dim: #888; --text-muted: #444;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 2rem 1rem; overflow-x: hidden;
+  }
+  body::before {
+    content: ''; position: fixed; top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at 60% 30%, rgba(200,169,110,0.04) 0%, transparent 60%),
+                radial-gradient(ellipse at 20% 80%, rgba(200,169,110,0.03) 0%, transparent 50%);
+    pointer-events: none;
+  }
+  .wrapper { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 1.6rem; }
+  header { text-align: center; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+  header h1 {
+    font-family: 'Noto Serif JP', serif; font-weight: 300;
+    font-size: 1.1rem; color: var(--accent); letter-spacing: 0.15em; margin-bottom: 0.4rem;
+  }
+  header p { font-size: 0.72rem; color: var(--text-muted); letter-spacing: 0.08em; }
+  .field { display: flex; flex-direction: column; gap: 0.4rem; }
+  .field-label { font-size: 0.7rem; color: var(--text-muted); letter-spacing: 0.08em; }
+  .field-label a { color: var(--accent-dim); text-decoration: none; }
+  .field-label a:hover { color: var(--accent); }
+  .text-input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 0.65rem 0.9rem; color: var(--text);
+    font-family: 'Zen Kaku Gothic New', sans-serif; font-size: 0.85rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .text-input::placeholder { color: var(--text-muted); }
+  .text-input:focus { border-color: var(--accent-dim); }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.6rem; min-height: 200px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 1.2rem;
+  }
+  .card-body { font-size: 0.9rem; line-height: 1.9; color: var(--text); white-space: pre-wrap; word-break: break-word; flex: 1; }
+  .card-body.loading { color: var(--text-muted); font-style: italic; display: flex; align-items: center; gap: 0.5rem; }
+  .card-body.placeholder {
+    color: var(--text-muted); font-size: 0.82rem;
+    display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.7;
+  }
+  .dot-anim { display: inline-flex; gap: 4px; }
+  .dot-anim span { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: blink 1.2s infinite; }
+  .dot-anim span:nth-child(2) { animation-delay: 0.2s; }
+  .dot-anim span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100% { opacity:0.2; transform:scale(0.8); } 40% { opacity:1; transform:scale(1); } }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; }
+  .char-count { font-size: 0.72rem; color: var(--text-muted); letter-spacing: 0.05em; }
+  .char-count.over { color: #e05a5a; } .char-count.ok { color: var(--accent); }
+  .copy-btn {
+    background: none; border: 1px solid var(--border); border-radius: 5px;
+    padding: 0.35rem 0.8rem; color: var(--text-dim);
+    font-family: 'Zen Kaku Gothic New', sans-serif; font-size: 0.72rem;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.05em;
+  }
+  .copy-btn:hover { border-color: var(--accent-dim); color: var(--accent); }
+  .copy-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .actions { display: flex; flex-direction: column; gap: 0.7rem; }
+  .generate-btn {
+    width: 100%; padding: 0.9rem; background: var(--accent); border: none;
+    border-radius: 8px; color: #0e0e0e;
+    font-family: 'Noto Serif JP', serif; font-size: 0.9rem; font-weight: 700;
+    letter-spacing: 0.12em; cursor: pointer; transition: all 0.2s;
+  }
+  .generate-btn:hover { background: #d9bb88; }
+  .generate-btn:active { transform: scale(0.98); }
+  .generate-btn:disabled { background: var(--border); color: var(--text-muted); cursor: not-allowed; transform: none; }
+  .regen-btn {
+    width: 100%; padding: 0.75rem; background: none; border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text-dim);
+    font-family: 'Zen Kaku Gothic New', sans-serif; font-size: 0.82rem;
+    letter-spacing: 0.08em; cursor: pointer; transition: all 0.2s; display: none;
+  }
+  .regen-btn.visible { display: block; }
+  .regen-btn:hover { border-color: var(--accent-dim); color: var(--text); }
+  .regen-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .error-msg { font-size: 0.75rem; color: #e05a5a; text-align: center; display: none; }
+  .error-msg.visible { display: block; }
+  footer { text-align: center; font-size: 0.65rem; color: var(--text-muted); letter-spacing: 0.1em; padding-top: 0.5rem; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <h1>ぼくの言葉、生成中。</h1>
+    <p>140文字以内 · X投稿ジェネレーター</p>
+  </header>
+
+  <div class="field">
+    <label class="field-label">
+      Anthropic APIキー &nbsp;·&nbsp;
+      <a href="https://console.anthropic.com/settings/keys" target="_blank">取得はこちら →</a>
+    </label>
+    <input class="text-input" id="apiKeyInput" type="password" placeholder="sk-ant-api03-..." autocomplete="off" />
+  </div>
+
+  <div class="field">
+    <label class="field-label">テーマ（空白でおまかせ）</label>
+    <input class="text-input" id="themeInput" type="text" placeholder="例：お金と自由の関係" />
+  </div>
+
+  <div class="card">
+    <div class="card-body placeholder" id="postBody">ボタンを押すと<br>ぼくの言葉が生まれます。</div>
+    <div class="card-footer">
+      <span class="char-count" id="charCount">— / 140</span>
+      <button class="copy-btn" id="copyBtn" disabled>コピー</button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="generate-btn" id="generateBtn">言葉を生み出す</button>
+    <button class="regen-btn" id="regenBtn">気に入らない、もう一度</button>
+    <p class="error-msg" id="errorMsg"></p>
+  </div>
+
+  <footer>powered by Claude · あなたの仮想ブレイン</footer>
+</div>
+
+<script>
+const SYSTEM_PROMPT = `あなたは以下の人物として、X（旧Twitter）の投稿文を書きます。
+
+【人物像】
+- 幼少期に極貧・母子家庭で育った
+- 長年、他人軸で生きてきたが、少しずつ自分軸に変わっている（今70%ほど）
+- コンビニで発泡酒を飲みながらAIと話した夜に、人生が動き出した
+- 今、アプリ開発・SNS発信に挑戦中
+- X運用2ヶ月未満で1,200人近くのフォロワーを獲得
+- 迷っている人に、そっと背中を押すような発信をしたい
+
+【文体・トーン】
+- 一人称は必ず「ぼく」
+- 強気な断言は避け、柔らかく、少し遠慮がちに語りかける
+- 例：「おかしくないですか？」ではなく「よくよく考えたらおかしいですよね？」
+- 改行を活かしたリズム感のある短文スタイル
+- 難しい言葉は使わない
+- 経験や感情ベースで語る
+- 押しつけがましくなく、でも芯がある
+
+【禁止事項】
+- 「暴力」「お酒」というワードを使わない
+- 綺麗事・説教くさい表現を避ける
+- ハッシュタグは使わない
+
+【出力形式】
+- 140文字以内のX投稿文のみを出力
+- 説明・前置き・後書き一切不要
+- 投稿文だけを出力してください`;
+
+const themes = [
+  "行動することの大切さ","お金と自由の関係","自分を信じること","失敗を恐れないこと",
+  "他人の目を気にしすぎること","小さな一歩の積み重ね","変化を恐れる心理",
+  "過去は変えられないけど未来は変えられる","自己投資の価値","SNS発信を続けることの意味",
+  "比べることをやめると楽になる","挑戦しない言い訳","お金がないと気づいた瞬間",
+  "人生を変えるきっかけ","承認欲求との付き合い方",
+];
+
+let currentPost = '';
+let isLoading = false;
+
+const postBody = document.getElementById('postBody');
+const charCount = document.getElementById('charCount');
+const copyBtn = document.getElementById('copyBtn');
+const generateBtn = document.getElementById('generateBtn');
+const regenBtn = document.getElementById('regenBtn');
+const errorMsg = document.getElementById('errorMsg');
+const themeInput = document.getElementById('themeInput');
+const apiKeyInput = document.getElementById('apiKeyInput');
+
+function setLoading(val) {
+  isLoading = val;
+  generateBtn.disabled = val;
+  regenBtn.disabled = val;
+}
+
+function showError(msg) {
+  if (msg) { errorMsg.textContent = msg; errorMsg.classList.add('visible'); }
+  else { errorMsg.classList.remove('visible'); }
+}
+
+function updateCard(text) {
+  currentPost = text;
+  postBody.className = 'card-body';
+  postBody.textContent = text;
+  const len = text.length;
+  charCount.textContent = len + ' / 140';
+  charCount.className = 'char-count ' + (len <= 140 ? 'ok' : 'over');
+  copyBtn.disabled = false;
+  regenBtn.classList.add('visible');
+}
+
+function showLoadingState() {
+  postBody.className = 'card-body loading';
+  postBody.innerHTML = '<span>生成中</span><span class="dot-anim"><span></span><span></span><span></span></span>';
+  charCount.textContent = '— / 140';
+  charCount.className = 'char-count';
+  copyBtn.disabled = true;
+}
+
+async function generate() {
+  if (isLoading) return;
+  const apiKey = apiKeyInput.value.trim();
+  if (!apiKey) { showError('APIキーを入力してください'); apiKeyInput.focus(); return; }
+  if (!apiKey.startsWith('sk-ant-')) { showError('APIキーは sk-ant- で始まるものを入力してください'); apiKeyInput.focus(); return; }
+
+  setLoading(true);
+  showError('');
+  showLoadingState();
+
+  const inputTheme = themeInput.value.trim();
+  const theme = inputTheme || themes[Math.floor(Math.random() * themes.length)];
+  const userPrompt = 'テーマ：「' + theme + '」\n\nこのテーマで140文字以内のX投稿文を1つ書いてください。';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 300,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: userPrompt }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.error?.message || 'HTTP ' + res.status);
+    }
+
+    const data = await res.json();
+    const text = (data?.content?.[0]?.text || '').trim();
+    if (!text) throw new Error('empty');
+    updateCard(text);
+  } catch(e) {
+    postBody.className = 'card-body placeholder';
+    postBody.innerHTML = 'ボタンを押すと<br>ぼくの言葉が生まれます。';
+    showError('生成に失敗しました。APIキーを確認してもう一度試してください。');
+  } finally {
+    setLoading(false);
+  }
+}
+
+generateBtn.addEventListener('click', generate);
+regenBtn.addEventListener('click', generate);
+copyBtn.addEventListener('click', () => {
+  if (!currentPost) return;
+  navigator.clipboard.writeText(currentPost).then(() => {
+    copyBtn.textContent = 'コピーしました';
+    setTimeout(() => { copyBtn.textContent = 'コピー'; }, 1500);
+  });
+});
+themeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') generate(); });
+</script>
+</body>
+</html>
